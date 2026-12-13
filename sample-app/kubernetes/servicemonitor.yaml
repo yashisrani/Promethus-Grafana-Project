@@ -1,0 +1,39 @@
+# ServiceMonitor — tells the Prometheus Operator to scrape the sample-metrics-app Service.
+#
+# How it works:
+#   1. The Prometheus Operator watches for ServiceMonitor resources.
+#   2. This ServiceMonitor targets the Service labelled app=sample-metrics-app in the "demo" namespace.
+#   3. Prometheus scrapes GET /metrics on port "http" (8080) every 15 seconds.
+#   4. The prometheus-stack-values.yaml sets serviceMonitorSelector: {} and
+#      serviceMonitorNamespaceSelector: {} so ALL ServiceMonitors in ALL namespaces are discovered.
+#
+# Troubleshooting:
+#   - Check Prometheus targets: http://localhost:9090/targets
+#   - If the target is missing, verify the selector labels match the Service labels exactly.
+#   - If using a different Helm release name (not "monitoring"), add the label:
+#       release: <your-helm-release-name>
+#     and ensure serviceMonitorSelectorNilUsesHelmValues remains false in values.
+
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: sample-metrics-app
+  namespace: demo
+  labels:
+    app: sample-metrics-app
+    # Uncomment and set to your Helm release name if needed:
+    # release: monitoring
+spec:
+  # Target the Service in the "demo" namespace
+  namespaceSelector:
+    matchNames:
+      - demo
+  # Match Services with this label
+  selector:
+    matchLabels:
+      app: sample-metrics-app
+  endpoints:
+    - port: http          # Must match the port name in the Service
+      path: /metrics      # Prometheus scrape path
+      interval: 15s       # How often to scrape
+      scrapeTimeout: 10s  # Timeout per scrape request

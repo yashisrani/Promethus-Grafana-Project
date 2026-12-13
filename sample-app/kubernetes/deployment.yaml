@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-metrics-app
+  namespace: demo
+  labels:
+    app: sample-metrics-app
+    version: "1.0.0"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sample-metrics-app
+  template:
+    metadata:
+      labels:
+        app: sample-metrics-app
+        version: "1.0.0"
+      # These annotations enable Prometheus scraping via annotation-based
+      # discovery (in addition to the ServiceMonitor approach).
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8089"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: sample-metrics-app
+          # Image built inside Minikube: minikube image build -t sample-metrics-app:latest .
+          image: sample-metrics-app:latest
+          # Never pull from registry — use the locally built image in Minikube
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8089
+              protocol: TCP
+          # Resource requests/limits tuned for a demo environment
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "100m"
+            limits:
+              memory: "128Mi"
+              cpu: "250m"
+          # Health checks — Prometheus will only scrape after readiness passes
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8089
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8089
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+          env:
+            # FLASK_DEBUG=0 disables Flask debug mode (Flask 3.0+ syntax; FLASK_ENV is removed)
+            - name: FLASK_DEBUG
+              value: "0"

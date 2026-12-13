@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sample-metrics-app
+  namespace: demo
+  labels:
+    app: sample-metrics-app
+spec:
+  # ClusterIP — accessible only inside the cluster (Prometheus scrapes internally)
+  type: ClusterIP
+  selector:
+    app: sample-metrics-app
+  ports:
+    - name: http        # Port name MUST match ServiceMonitor .endpoints[].port
+      port: 8089
+      targetPort: 8089
+      protocol: TCP
